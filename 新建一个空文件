@@ -1,0 +1,174 @@
+import os
+import time
+from typing import Optional, Dict, Any
+from urllib.parse import urlencode
+
+import httpx
+from fastapi import FastAPI, APIRouter, HTTPException, Request, Header
+from fastapi.responses import RedirectResponse, JSONResponse
+from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# ================== 基础配置 ==================
+load_dotenv()  # 读取 .env
+HUB_API = "https://api.hubapi.com"
+
+PRIVATE_TOKEN = os.getenv("HUBSPOT_PRIVATE_APP_TOKEN", "").strip()
+CLIENT_ID = os.getenv("HUBSPOT_CLIENT_ID", "").strip()
+CLIENT_SECRET = os.getenv("HUBSPOT_CLIENT_SECRET", "").strip()
+REDIRECT_URI = os.getenv("HUBSPOT_REDIRECT_URI", "http://localhost:8000/auth/hubspot/callback").strip()
+OAUTH_SCOPES = os.getenv("HUBSPOT_SCOPES", "crm.objects.contacts.read crm.objects.contacts.write").strip()
+
+app = FastAPI(title="HubSpot Integration Demo")
+router = APIRouter()
+
+def hs_headers(token: str) -> Dict[str, str]:
+    return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+# ============== Token 获取（支持 Header / Private / OAuth） ==============
+TENANT_TOKENS: Dict[int, Dict[str, Any]] = {}
+
+async def ensure_oauth_token(tenant_id: int) -> Dict[str, Any]:
+    tok = TENANT_TOKENS.get(tenant_id)
+    if not tok:
+        raise HTTPException(401, f"No OAuth token for tenant_id={tenant_id}")
+    if int(time.time()) >= tok.get("expires_at", 0):
+        tok = await oauth_refresh_token(tok.get("refresh_token", ""))
+        TENANT_TOKENS[tenant_id] = tok
+    return tok
+
+async def get_token(authorization: Optional[str] = Header(None), tenant_id: int = 1) -> Optional[str]:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization.split(" ", 1)[1].strip()
+    if PRIVATE_TOKEN:
+        return PRIVATE_TOKEN
+    if tenant_id in TENANT_TOKENS:
+        return (await ensure_oauth_token(tenant_id)).get("access_token")
+    return None
+
+# ============== 状态 & 调试 ==============
+@app.get("/status")
+async def status():
+    return {
+        "tenants": [{"tenant_id": k, "has_access": True} for k in sorted(TENANT_TOKENS.keys())],
+        "uses_private_token": bool(PRIVATE_TOKEN),
+    }
+
+@app.get("/debug/token")
+async def debug_token(token: Optional[str] = await get_token()):
+    if not token:
+        return {"ok": False, "error": "No HubSpot auth available"}
+    async with httpx.AsyncClient(timeout=15) as client:
+        r = await client.get(f"{HUB_API}/crm/v3/objects/contacts?limit=1", headers=hs_headers(token))
+    return {"ok": r.status_code == 200, "status": r.status_code, "sample": r.json() if r.status_code == 200 else r.text}
+
+@app.get("/debug/scopes")
+async def debug_scopes(token: Optional[str] = await get_token()):
+    if not token:
+        raise HTTPException(401, "No HubSpot auth available")
+    async with httpx.AsyncClient(timeout=15) as client:
+        c = await client.get(f"{HUB_API}/crm/v3/objects/contacts?limit=1", headers=hs_headers(token))
+        n = await client.get(f"{HUB_API}/crm/v3/objects/notes?limit=1", headers=hs_headers(token))
+        cc = await client.get(f"{HUB_API}/crm/v3/objects/calls?limit=1", headers=hs_headers(token))
+    return {
+        "contacts_read": c.status_code == 200,
+        "notes_read": n.status_code == 200,
+        "calls_read": cc.status_code == 200,
+        "details": {
+            "contacts_status": c.status_code,
+            "notes_status": n.status_code,
+            "calls_status": cc.status_code,
+        },
+    }
+
+# ============== Schema API：一键创建联系人属性 ==============
+async def _ensure_contact_property(name: str, label: str, description: str, token: str) -> Dict[str, Any]:
+    get_url = f"{HUB_API}/crm/v3/properties/contacts/{name}"
+    create_url = f"{HUB_API}/crm/v3/properties/contacts"
+    async with httpx.AsyncClient(timeout=20) as client:
+        gr = await client.get(get_url, headers=hs_headers(token))
+        if gr.status_code == 200:
+            return {"name": name, "exists": True}
+        payload = {
+            "name": name, "label": label, "description": description,
+            "groupName": "contactinformation", "type": "string", "fieldType": "text"
+        }
+        cr = await client.post(create_url, headers=hs_headers(token), json=payload)
+        return {"name": name, "created": cr.status_code in (200,201)}
+
+@router.post("/admin/bootstrap-contact-properties")
+async def bootstrap_contact_properties(token: Optional[str] = await get_token()):
+    if not token:
+        raise HTTPException(401, "No auth token available")
+    props = [
+        ("last_call_summary","Last Call Summary","AI summary of the latest call"),
+        ("last_call_transcript","Last Call Transcript","Transcript of the latest call"),
+        ("last_call_recording_url","Last Call Recording URL","Recording link of the latest call"),
+    ]
+    results = [await _ensure_contact_property(n,l,d,token) for n,l,d in props]
+    return {"ok": True, "results": results}
+
+# ============== Note + 联系人属性（一次请求） ==============
+class IngestCallBody(BaseModel):
+    contactId: str
+    summary: str
+    transcript: Optional[str] = None
+    recordingUrl: Optional[str] = None
+
+@router.post("/ingest/call")
+async def ingest_call(body: IngestCallBody, token: Optional[str] = await get_token()):
+    if not token:
+        raise HTTPException(401, "No auth token available")
+    # 1. 创建 Note
+    note_payload = {"properties": {"hs_note_body": f"Summary: {body.summary}\n\nTranscript: {body.transcript or ''}\n\nRecording: {body.recordingUrl or ''}"}}
+    async with httpx.AsyncClient(timeout=20) as client:
+        note_res = await client.post(f"{HUB_API}/crm/v3/objects/notes", headers=hs_headers(token), json=note_payload)
+    if note_res.status_code not in (200,201):
+        raise HTTPException(502, f"create note failed: {note_res.text}")
+    note_id = note_res.json()["id"]
+    # 2. 关联联系人
+    assoc_url = f"{HUB_API}/crm/v4/associations/notes/contacts/batch/create"
+    assoc_payload = {"inputs":[{"from":{"id":note_id},"to":{"id":body.contactId},"types":[{"associationCategory":"HUBSPOT_DEFINED","associationTypeId":202}]}]}
+    async with httpx.AsyncClient(timeout=20) as client:
+        await client.post(assoc_url, headers=hs_headers(token), json=assoc_payload)
+    # 3. 更新联系人属性
+    update_props = {"last_call_summary": body.summary}
+    if body.transcript: update_props["last_call_transcript"] = body.transcript
+    if body.recordingUrl: update_props["last_call_recording_url"] = body.recordingUrl
+    async with httpx.AsyncClient(timeout=20) as client:
+        await client.patch(f"{HUB_API}/crm/v3/objects/contacts/{body.contactId}", headers=hs_headers(token), json={"properties": update_props})
+    return {"ok": True, "noteId": note_id, "contactId": body.contactId}
+
+# ============== 真正的 Call 对象（Sales Starter 起可用） ==============
+class IngestRealCallBody(BaseModel):
+    contactId: str
+    summary: str
+    transcript: Optional[str] = None
+    recordingUrl: Optional[str] = None
+
+@router.post("/ingest/call-as-call")
+async def ingest_call_as_call(body: IngestRealCallBody, token: Optional[str] = await get_token()):
+    if not token:
+        raise HTTPException(401, "No auth token available")
+    payload = {
+        "properties": {
+            "hs_call_title": f"Call with contact {body.contactId}",
+            "hs_call_body": body.summary + ("\nTranscript:\n" + body.transcript if body.transcript else ""),
+            "hs_call_status": "COMPLETED",
+            "hs_call_direction": "INBOUND",
+        },
+        "associations":[{"to":{"id":body.contactId},"types":[{"associationCategory":"HUBSPOT_DEFINED","associationTypeId":198}]}]
+    }
+    async with httpx.AsyncClient(timeout=20) as client:
+        res = await client.post(f"{HUB_API}/crm/v3/objects/calls", headers=hs_headers(token), json=payload)
+    if res.status_code not in (200,201):
+        raise HTTPException(502, f"create call failed: {res.text}")
+    return {"ok": True, "callId": res.json()["id"], "contactId": body.contactId}
+
+# 注册路由
+app.include_router(router)
+
+
+
+
+

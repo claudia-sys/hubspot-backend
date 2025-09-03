@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Comms Hub</title>
+  <style>
+    :root { --primary:#2563eb; --bg:#f8fafc; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:#0f172a; }
+    header { padding:56px 24px; text-align:center; background:var(--primary); color:#fff; }
+    h1 { margin:0 0 8px; font-size:40px; font-weight:800; }
+    .sub { font-size:18px; opacity:.95; }
+    .cta { display:inline-block; margin-top:20px; padding:12px 22px; background:#fff; color:var(--primary); text-decoration:none; border-radius:10px; font-weight:700; }
+    .cta:hover { filter:brightness(.95); }
+    section { max-width:980px; margin:36px auto; padding:0 20px; text-align:center; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .card { background:#fff; border-radius:14px; padding:18px; box-shadow:0 4px 18px rgba(15,23,42,.08); text-align:left; }
+    .badge{display:inline-block;background:#e0e7ff;color:#1e3a8a;padding:4px 8px;border-radius:999px;font-size:12px;margin-bottom:12px;}
+    img { width:100%; border-radius:12px; margin-top:18px; }
+    footer { text-align:center; padding:24px; color:#64748b; }
+    @media (max-width: 800px){ .grid{grid-template-columns:1fr;} h1{font-size:32px;} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Low Cost · Multilingual · Cross-Platform</h1>
+    <div class="sub">The HubSpot call intelligence add-on that logs recordings and transcripts automatically.</div>
+    <a class="cta" href="demo">Book a Demo</a>
+  </header>
+
+  <section>
+    <div class="grid">
+      <div class="card">
+        <span class="badge">Why Smart Comms Hub</span>
+        <ul>
+          <li>Twilio-based calling & recording (cheaper and more flexible)</li>
+          <li>Multilingual AI transcription & summaries (EN / ZH / JA)</li>
+          <li>Omnichannel roadmap: Phone / Email / WhatsApp</li>
+          <li>One-click HubSpot writeback: Note + custom properties (last_call_*)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge">HubSpot Demo Screenshot</span>
+        <p>The timeline shows “Call logged” with a clickable recording link and auto-filled fields:</p>
+        <img src="/static/hubspot-demo.png" alt="HubSpot Timeline Demo with Recording">
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <span class="badge">Try It</span>
+      <p>Open <code>/docs</code>, call <code>POST /ingest/call</code>, and use a public mp3/wav URL as <code>recordingUrl</code>.</p>
+      <p>Example: <code>https://github.com/claudia-sys/demo-audio/raw/main/test_call_demo.mp3</code></p>
+    </div>
+  </section>
+
+  <footer>© 2025 Smart Comms Hub · All rights reserved.</footer>
+</body>
+</html>
+

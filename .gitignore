@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Env & local
+.env
+.env.*
+*.local
+
+# Logs
+*.log
+
+# Temporary
+*.save
+*.save.*
+*.txt
+
+# Audio / big files
+recordings/
+*.mp3
+*.wav

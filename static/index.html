@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Comms Hub – Demo</title>
+  <style>
+    body { margin:0; font-family:system-ui, sans-serif; background:#f5f7fa; color:#222; }
+    header { padding:60px 24px; text-align:center; background:linear-gradient(135deg,#2563eb,#1d4ed8); color:white; }
+    h1 { margin:0 0 8px; font-size:40px; font-weight:800; }
+    .sub { font-size:18px; opacity:.95; }
+    .cta { display:inline-block; margin-top:20px; padding:12px 22px; background:#fff; color:#1d4ed8; font-weight:600; text-decoration:none; border-radius:8px; }
+    .cta:hover { filter:brightness(.95); }
+    section { max-width:980px; margin:36px auto; padding:0 20px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .card { background:#fff; border-radius:14px; padding:18px; box-shadow:0 4px 8px rgba(0,0,0,0.06); text-align:left; }
+    .badge { display:inline-block; background:#e0e7ff; color:#1e3a8a; padding:4px 8px; border-radius:6px; font-size:14px; margin-bottom:12px; }
+    img { width:100%; border-radius:12px; margin-top:18px; }
+    footer { text-align:center; padding:24px; color:#64748b; font-size:14px; }
+  </style>
+</head>
+<body>
+  <!-- Hero -->
+  <header>
+    <h1>Smart Comms Hub</h1>
+    <p class="sub">The CRM add-on that doesn’t suck: simple deals, clear comms, low cost</p>
+    <a class="cta" href="/demo">Book a Demo</a>
+  </header>
+
+  <!-- Features -->
+  <section class="grid">
+    <!-- Why Smart Comms Hub -->
+    <div class="card">
+      <span class="badge">Why Smart Comms Hub</span>
+      <ul>
+        <li>Twilio-based calling & recording — far cheaper than native calling</li>
+        <li>Multilingual AI transcripts & summaries (EN / ZH / JA)</li>
+        <li>Omnichannel roadmap: Phone + Gmail + WhatsApp</li>
+        <li>Automatic HubSpot writeback: Note + custom properties (last_call_*)</li>
+        <li>Your data stays portable: exportable audio & text</li>
+      </ul>
+    </div>
+
+    <!-- HubSpot Demo Screenshot -->
+    <div class="card">
+      <span class="badge">HubSpot Demo Screenshot</span>
+      <img src="/static/hubspot-demo.png" alt="HubSpot Timeline Demo with Recording">
+    </div>
+
+    <!-- Try It -->
+    <div class="card" style="grid-column: span 2; text-align:center;">
+      <span class="badge">Try It</span>
+      <p>Click <strong>Run Auto Demo</strong> to log a test call to HubSpot and get a playable recording link.</p>
+      <p>
+        <a class="cta" href="/demo" style="margin-right:12px;">Run Auto Demo</a>
+        <a class="cta" href="/docs" target="_blank" rel="noopener">Open API Docs</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Pain vs Solution -->
+  <section>
+    <h2 style="text-align:center;font-size:28px;margin-bottom:30px;">Why Smart Comms Hub?</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+      <!-- Pain points -->
+      <div style="background:#fff3f3;padding:20px;border-radius:12px;">
+        <h3 style="color:#b91c1c;">What users complain about (Reddit)</h3>
+        <ul>
+          <li>Too many CRMs are bloated and expensive 💸</li>
+          <li>Focus on contacts/companies, not deals → emails still messy</li>
+          <li>Email integration only works with Gmail/Outlook</li>
+          <li>Too many “AI tools” we don’t need</li>
+          <li>No simple way to see all correspondence on one deal card</li>
+        </ul>
+      </div>
+
+      <!-- Solution -->
+      <div style="background:#f0fdf4;padding:20px;border-radius:12px;">
+        <h3 style="color:#166534;">How Smart Comms Hub solves it</h3>
+        <ul>
+          <li>Simple, clean Kanban: each deal = one card</li>
+          <li>All emails, calls, and WhatsApp messages attached to the deal</li>
+          <li>Works with Gmail, Outlook, and <strong>any IMAP mailbox</strong></li>
+          <li>Optional AI transcript & summary only where it saves time</li>
+          <li>Flat pricing from <strong>$20/month</strong>, no “per-user tax”</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    © 2025 Smart Comms Hub – All rights reserved.
+  </footer>
+</body>
+</html>
+
